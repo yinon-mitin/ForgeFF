@@ -37,6 +37,7 @@ https://github.com/user-attachments/assets/de36a472-2231-4c34-a976-35b46f20f5e6
 - Custom and user presets with consistent selection, customization, import, and export behavior.
 - Multiple external audio tracks and multiple external subtitle files with ordered muxing support.
 - Output folder controls for defaults, per-selection overrides, and folder drag-and-drop.
+- Hardware or software encoding for H.264 and HEVC, with constant quality on Apple silicon.
 - HDR to SDR tone mapping with a selectable Apple VideoToolbox or FFmpeg backend when the Mac supports both paths.
 - Preview thumbnails, Quick Look for completed outputs, and a dedicated right-side inspector for failure details.
 - Native macOS presentation in dark mode with keyboard-reachable controls across the main workflow.

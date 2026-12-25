@@ -14,6 +14,7 @@ enum SidebarFocusTarget: Hashable {
     case videoCodec
     case videoCodecHelp
     case quality
+    case encoderBackend
     case encoderOptions
     case resolution
     case resolutionCustomWidth
@@ -72,6 +73,7 @@ enum SidebarFocusTarget: Hashable {
         case .videoCodec: return "focus.essentials.videoCodec"
         case .videoCodecHelp: return "focus.essentials.videoCodec.help"
         case .quality: return "focus.essentials.quality"
+        case .encoderBackend: return "focus.essentials.encoderBackend"
         case .encoderOptions: return "focus.essentials.encoderOptions"
         case .resolution: return "focus.essentials.resolution"
         case .resolutionCustomWidth: return "focus.essentials.resolution.customWidth"

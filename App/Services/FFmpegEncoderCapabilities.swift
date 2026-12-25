@@ -6,6 +6,8 @@ struct FFmpegEncoderCapabilities: Equatable {
     var supportsVP9: Bool
     var supportsSVTAV1: Bool
     var supportsAOMAV1: Bool
+    /// Constant quality (`-q:v`) on the media engine: FFmpeg offers it only when built for Apple silicon.
+    var supportsVideoToolboxQuality = false
 
     var supportsAV1: Bool { supportsSVTAV1 || supportsAOMAV1 }
     var missingModernVideoEncoders: Bool { !supportsVP9 || !supportsAV1 }
@@ -100,7 +102,16 @@ enum FFmpegEncoderDiscovery {
 
         let output = String(data: outputPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
         let stderr = String(data: errorPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        return parseEncodersOutput(output + "\n" + stderr)
+        var capabilities = parseEncodersOutput(output + "\n" + stderr)
+        capabilities.supportsVideoToolboxQuality = isBuiltForAppleSilicon(ffmpegURL)
+        return capabilities
+    }
+
+    static func isBuiltForAppleSilicon(_ executableURL: URL) -> Bool {
+        let architectures = CFBundleCopyExecutableArchitecturesForURL(
+            executableURL.resolvingSymlinksInPath() as CFURL
+        ) as? [Int] ?? []
+        return architectures.contains(NSBundleExecutableArchitectureARM64)
     }
 }
 
