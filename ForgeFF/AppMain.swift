@@ -129,17 +129,15 @@ private struct ForgeFFCommands: Commands {
             .keyboardShortcut("c", modifiers: [.control])
 
             Button("Copy Selected File") {
-                copySelectedFile()
+                commandHandler.triggerCopySelected()
             }
-            .keyboardShortcut("c", modifiers: [.command])
 
             Button("Paste Files into Queue") {
-                pasteFilesIntoQueue()
+                commandHandler.triggerPasteFiles()
             }
-            .keyboardShortcut("v", modifiers: [.command])
 
             Button("Cut Completed Output") {
-                cutCompletedOutput()
+                commandHandler.triggerCutCompletedOutput()
             }
             .keyboardShortcut("x", modifiers: [.command])
 
@@ -175,40 +173,4 @@ private struct ForgeFFCommands: Commands {
         }
     }
 
-    private var selectedJobs: [VideoJob] {
-        queueStore.jobs.filter { viewModel.selectedJobIDs.contains($0.id) }
-    }
-
-    private func copySelectedFile() {
-        let urls = selectedJobs.map(\.previewURL)
-        guard !urls.isEmpty else { return }
-        writeFileURLsToPasteboard(urls)
-    }
-
-    private func cutCompletedOutput() {
-        let urls: [URL] = selectedJobs.compactMap { job in
-            guard job.status == .completed else { return nil }
-            return job.result?.outputURL
-        }
-        guard !urls.isEmpty else { return }
-        writeFileURLsToPasteboard(urls)
-    }
-
-    private func writeFileURLsToPasteboard(_ urls: [URL]) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.writeObjects(urls as [NSURL])
-    }
-
-    private func pasteFilesIntoQueue() {
-        let objects = NSPasteboard.general.readObjects(
-            forClasses: [NSURL.self],
-            options: [.urlReadingFileURLsOnly: true]
-        ) as? [NSURL] ?? []
-        let urls = objects.compactMap { $0 as URL? }
-        let files = urls.filter { $0.isFileURL && !$0.hasDirectoryPath }
-        guard !files.isEmpty else { return }
-        queueStore.addFiles(urls: files)
-        viewModel.refreshDraftOptions()
-    }
 }

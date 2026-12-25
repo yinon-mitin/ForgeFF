@@ -415,6 +415,14 @@ enum FFmpegCommandBuilder {
             filters.append("scale=\(dimensions.0):\(dimensions.1):force_original_aspect_ratio=decrease")
         }
 
+        if options.videoPixelFormat == .yuv420p,
+           let videoStream = job.metadata?.videoStream,
+           let width = videoStream.width,
+           let height = videoStream.height,
+           width % 2 != 0 || height % 2 != 0 {
+            filters.append("pad=ceil(iw/2)*2:ceil(ih/2)*2")
+        }
+
         if options.enableHDRToSDR,
            job.metadata?.isHDR == true,
            let toneMappingPipeline = resolvedToneMappingPipeline(for: job, filterCapabilities: filterCapabilities) {

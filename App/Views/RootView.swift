@@ -272,6 +272,9 @@ struct MainWindowView: View {
         }
         commandHandler.onCancelQueue = { queueStore.cancelCurrentJob(selectedJobIDs: viewModel.selectedJobIDs) }
         commandHandler.onRemoveSelected = { viewModel.removeSelectedJobs() }
+        commandHandler.onCopySelected = { copySelectedFile() }
+        commandHandler.onPasteFiles = { pasteFilesIntoQueue() }
+        commandHandler.onCutCompletedOutput = { cutCompletedOutput() }
         commandHandler.onClearQueue = { isClearConfirmationPresented = true }
         commandHandler.onClearCompleted = {
             queueStore.clearCompletedResults()
@@ -401,10 +404,31 @@ struct MainWindowView: View {
     private func installQuickLookMonitorIfNeeded() {
         guard quickLookKeyMonitor == nil else { return }
         quickLookKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard event.keyCode == 49 else { return event }
             guard let window = NSApp.keyWindow, window.isKeyWindow else { return event }
             guard !isEditingText(window.firstResponder) else { return event }
-            return presentQuickLookForSelection() ? nil : event
+
+            let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if modifiers == [.command] {
+                switch event.keyCode {
+                case 8: // C — copy selected source/output URLs
+                    commandHandler.triggerCopySelected()
+                    return nil
+                case 9: // V — add file URLs from the pasteboard to the queue
+                    commandHandler.triggerPasteFiles()
+                    return nil
+                default:
+                    break
+                }
+            }
+
+            guard event.keyCode == 49 else { return event }
+            if presentQuickLookForSelection() {
+                return nil
+            }
+
+            // Do not let Space activate a focused row control such as Remove.
+            // Space is a preview affordance in the queue, not a destructive action.
+            return viewModel.selectedJobIDs.isEmpty ? event : nil
         }
     }
 
@@ -413,6 +437,37 @@ struct MainWindowView: View {
             NSEvent.removeMonitor(quickLookKeyMonitor)
             self.quickLookKeyMonitor = nil
         }
+    }
+
+    private func copySelectedFile() {
+        let urls = viewModel.selectedJobs.map(\.previewURL)
+        guard !urls.isEmpty else { return }
+        writeFileURLsToPasteboard(urls)
+    }
+
+    private func cutCompletedOutput() {
+        let urls = viewModel.selectedJobs.compactMap { job in
+            job.status == .completed ? job.result?.outputURL : nil
+        }
+        guard !urls.isEmpty else { return }
+        writeFileURLsToPasteboard(urls)
+    }
+
+    private func writeFileURLsToPasteboard(_ urls: [URL]) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls as [NSURL])
+    }
+
+    private func pasteFilesIntoQueue() {
+        let objects = NSPasteboard.general.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [NSURL] ?? []
+        let files = objects.compactMap { $0 as URL? }.filter { $0.isFileURL && !$0.hasDirectoryPath }
+        guard !files.isEmpty else { return }
+        queueStore.addFiles(urls: files)
+        viewModel.refreshDraftOptions()
     }
 
     private func presentQuickLookForSelection() -> Bool {
