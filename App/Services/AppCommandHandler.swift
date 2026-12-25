@@ -8,6 +8,9 @@ final class AppCommandHandler: ObservableObject {
     var onToggleStartPause: () -> Void = {}
     var onCancelQueue: () -> Void = {}
     var onRemoveSelected: () -> Void = {}
+    var onCopySelected: () -> Void = {}
+    var onPasteFiles: () -> Void = {}
+    var onCutCompletedOutput: () -> Void = {}
     var onClearQueue: () -> Void = {}
     var onClearCompleted: () -> Void = {}
     var onToggleMoreSettings: () -> Void = {}
@@ -19,6 +22,9 @@ final class AppCommandHandler: ObservableObject {
     func triggerToggleStartPause() { onToggleStartPause() }
     func triggerCancelQueue() { onCancelQueue() }
     func triggerRemoveSelected() { onRemoveSelected() }
+    func triggerCopySelected() { onCopySelected() }
+    func triggerPasteFiles() { onPasteFiles() }
+    func triggerCutCompletedOutput() { onCutCompletedOutput() }
     func triggerClearQueue() { onClearQueue() }
     func triggerClearCompleted() { onClearCompleted() }
     func triggerToggleMoreSettings() { onToggleMoreSettings() }

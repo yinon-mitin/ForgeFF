@@ -32,6 +32,9 @@ final class AppCommandHandlerTests: XCTestCase {
         handler.onToggleStartPause = { invocations.append("toggle") }
         handler.onCancelQueue = { invocations.append("cancel") }
         handler.onRemoveSelected = { invocations.append("remove") }
+        handler.onCopySelected = { invocations.append("copy") }
+        handler.onPasteFiles = { invocations.append("paste") }
+        handler.onCutCompletedOutput = { invocations.append("cut") }
         handler.onClearQueue = { invocations.append("clearQueue") }
         handler.onClearCompleted = { invocations.append("clearCompleted") }
         handler.onToggleMoreSettings = { invocations.append("toggleMoreSettings") }
@@ -43,6 +46,9 @@ final class AppCommandHandlerTests: XCTestCase {
         handler.triggerToggleStartPause()
         handler.triggerCancelQueue()
         handler.triggerRemoveSelected()
+        handler.triggerCopySelected()
+        handler.triggerPasteFiles()
+        handler.triggerCutCompletedOutput()
         handler.triggerClearQueue()
         handler.triggerClearCompleted()
         handler.triggerToggleMoreSettings()
@@ -55,6 +61,9 @@ final class AppCommandHandlerTests: XCTestCase {
             "toggle",
             "cancel",
             "remove",
+            "copy",
+            "paste",
+            "cut",
             "clearQueue",
             "clearCompleted",
             "toggleMoreSettings",

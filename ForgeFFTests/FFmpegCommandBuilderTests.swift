@@ -29,6 +29,55 @@ final class FFmpegCommandBuilderTests: XCTestCase {
         XCTAssertEqual(onURL.lastPathComponent, "same_name.mp4")
     }
 
+    func testBuildArgumentsPadsOddVideoDimensionsForYUV420() {
+        var options = ConversionOptions.default
+        options.videoCodec = .hevc
+        options.videoPixelFormat = .yuv420p
+
+        var job = VideoJob(sourceURL: URL(fileURLWithPath: "/tmp/odd-size.webm"), options: options)
+        job.metadata = MediaMetadata(
+            format: .init(
+                filename: "/tmp/odd-size.webm",
+                formatName: "webm",
+                formatLongName: "WebM",
+                duration: "7.27",
+                size: nil,
+                bitRate: nil,
+                tags: nil
+            ),
+            streams: [
+                .init(
+                    index: 0,
+                    codecName: "vp8",
+                    codecLongName: "VP8",
+                    profile: nil,
+                    codecType: "video",
+                    width: 811,
+                    height: 497,
+                    pixFmt: "yuv420p",
+                    avgFrameRate: "30/1",
+                    rFrameRate: nil,
+                    bitRate: nil,
+                    colorTransfer: nil,
+                    colorSpace: nil,
+                    colorPrimaries: nil,
+                    channelLayout: nil,
+                    sampleRate: nil,
+                    tags: nil,
+                    sideDataList: nil
+                )
+            ],
+            chapters: []
+        )
+
+        let arguments = FFmpegCommandBuilder.buildArguments(for: job, settings: .default)
+        guard let filterIndex = arguments.firstIndex(of: "-vf") else {
+            return XCTFail("Expected a chroma-compatible padding filter")
+        }
+
+        XCTAssertEqual(arguments[filterIndex + 1], "pad=ceil(iw/2)*2:ceil(ih/2)*2")
+    }
+
     func testBuildArgumentsMapsSimplePresetOptionsToFFmpegFlags() {
         var options = ConversionOptions.default
         options.videoCodec = .hevc
