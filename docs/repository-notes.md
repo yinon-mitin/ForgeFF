@@ -7,6 +7,7 @@ This document contains repository-maintainer notes that are intentionally kept o
 - Canonical icon source: `forgeFF-icon-v3.png` (derived from `docs/forgeff-icon.svg`)
 - Generated app icons: `ForgeFF/Assets.xcassets/AppIcon.appiconset/`
 - Local README banner: `docs/forgeff-banner.svg`
+- Website: `docs/index.html`, published by GitHub Pages from `docs/`. Its preset list repeats `App/Models/ConversionOptions.swift` and `App/Views/PresetPanelView.swift`; change them together.
 
 Regenerate icon renditions with:
 

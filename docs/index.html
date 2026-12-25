@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForgeFF: batch media conversion for macOS</title>
+<meta name="description" content="Drop files in, pick a preset, press Start. A native macOS batch converter built on FFmpeg.">
+<link rel="canonical" href="https://yinon-mitin.github.io/ForgeFF/">
+<link rel="icon" href="forgeff-icon.svg" type="image/svg+xml">
+<meta property="og:title" content="ForgeFF">
+<meta property="og:description" content="Drop files in, pick a preset, press Start. A native macOS batch converter built on FFmpeg.">
+<meta property="og:image" content="https://yinon-mitin.github.io/ForgeFF/site/share.png">
+<style>
+  :root { --bg:#11131a; --card:#1b1e2a; --line:#2f3445; --ink:#f1f2f6; --dim:#a4a9ba; --hot:#ffb45c; --hot2:#f26b4f; color-scheme:dark }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif }
+  main, .top { max-width:1040px; margin:0 auto; padding:0 20px }
+  .top { display:flex; justify-content:flex-end; gap:20px; padding-top:18px; font-size:15px }
+  a, .top button { color:var(--hot) } .top button { font:inherit; background:none; border:0; padding:0; cursor:pointer; text-decoration:underline }
+  :focus-visible { outline:3px solid var(--hot); outline-offset:3px }
+  .hero { display:grid; grid-template-columns:148px 1fr; gap:32px; align-items:center; padding:34px 0 44px }
+  .hero img { width:148px; display:block; border-radius:23% }
+  h1 { font-size:clamp(38px,7vw,60px); line-height:1.05; letter-spacing:-.02em; margin:0 0 10px }
+  .hero p { margin:0 0 20px; font-size:20px; color:var(--dim); max-width:32em }
+  .get { display:inline-block; background:linear-gradient(100deg,var(--hot),var(--hot2)); color:#1a0f08; font-weight:650; text-decoration:none; border-radius:12px; padding:12px 22px }
+  .hero small { display:block; color:var(--dim); margin-top:12px; font-size:14px }
+  video { display:block; width:100%; height:auto; aspect-ratio:2250/1960; border-radius:14px; border:1px solid var(--line); background:#0b1020 }
+  h2 { font-size:28px; letter-spacing:-.01em; line-height:1.2; margin:68px 0 8px } h2 + p { color:var(--dim); margin:0 0 22px; max-width:44em }
+  .pick { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:20px; align-items:start }
+  .presets { display:grid; gap:8px }
+  .presets button { text-align:left; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 16px; cursor:pointer }
+  .presets button[aria-pressed=true] { border-color:var(--hot); background:#2b2422 }
+  .presets span { display:block; color:var(--dim); font-size:14.5px }
+  .detail { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px 24px; position:sticky; top:20px }
+  .detail h3 { margin:0 0 6px; font-size:22px } .detail p { margin:0 0 16px; color:var(--dim) }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:8px 20px; margin:0 } dt { color:var(--dim) } dd { margin:0 }
+  .more { columns:2; column-gap:40px; padding-left:20px; margin:0 } .more li { break-inside:avoid; margin-bottom:12px }
+  .shots { display:flex; gap:16px; overflow-x:auto; padding-bottom:14px } .shots img { height:460px; width:auto; border-radius:12px; flex:none }
+  ol { padding-left:22px } ol li { margin-bottom:10px }
+  pre { background:#0b0d13; border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:8px 0; overflow-x:auto } code { font:15px ui-monospace,"SF Mono",Menlo,monospace }
+  footer { border-top:1px solid var(--line); margin-top:64px; padding:20px 0 48px; color:var(--dim); font-size:15px }
+  @media (max-width:720px) { .hero { grid-template-columns:1fr; gap:18px; padding-top:18px } .hero img { width:96px } .pick { grid-template-columns:1fr } .detail { position:static } .more { columns:1 } .shots img { height:380px } }
+</style>
+</head>
+<body>
+<nav class="top"><a href="https://github.com/yinon-mitin/ForgeFF">GitHub</a><button type="button" id="lang"></button></nav>
+<main>
+  <header class="hero">
+    <img src="forgeff-icon.svg" alt="">
+    <div><h1>ForgeFF</h1><p data-t="lead"></p><a class="get" href="https://github.com/yinon-mitin/ForgeFF/releases/latest" data-t="get"></a><small data-t="needs"></small></div>
+  </header>
+  <video controls muted playsinline preload="none" poster="site/demo-poster.jpg" src="screenshots/forgeff-demo.mp4"></video>
+
+  <h2 data-t="presetsH"></h2><p data-t="presetsP"></p>
+  <div class="pick"><div class="presets" id="presets"></div><div class="detail" id="detail" aria-live="polite"></div></div>
+
+  <h2 data-t="moreH"></h2><p data-t="moreP"></p>
+  <ul class="more" id="more"></ul>
+
+  <h2 data-t="shotsH"></h2><p data-t="shotsP"></p>
+  <div class="shots" id="shots" tabindex="0" role="group"></div>
+
+  <h2 data-t="installH"></h2><p data-t="installP"></p>
+  <ol id="install"></ol>
+
+  <footer data-t="foot"></footer>
+</main>
+<script>
+// Presets as App/Models/ConversionOptions.swift and App/Views/PresetPanelView.swift define them.
+const PRESETS = [
+  { id: 'Telegram', box: 'MP4', video: 'H.264', audio: 'AAC, 192 kbps' },
+  { id: 'Fast MP4 (H.264)', box: 'MP4', video: 'H.264', audio: 'AAC' },
+  { id: 'Efficient HEVC', box: 'MP4', video: 'HEVC', audio: 'AAC, 192 kbps' },
+  { id: 'VP9', box: 'MKV', video: 'VP9', audio: 'AAC' },
+  { id: 'AV1', box: 'MKV', video: 'AV1', audio: 'AAC' },
+  { id: 'Editing ProRes', box: 'MOV', video: 'ProRes 422', audio: 'AAC' },
+];
+const TEXT = {
+  en: { other: 'Русский', lead: 'Drop files in, pick a preset, press Start. A native macOS batch converter with FFmpeg underneath and no terminal on top.',
+    get: 'Download for macOS', needs: 'Free, MIT licence. macOS 13 or newer, Apple silicon and Intel. Needs FFmpeg.',
+    presetsH: 'What do you need the file for?', presetsP: 'Six main presets cover the usual jobs. Pick one to see what comes out.',
+    box: 'Container', video: 'Video', audio: 'Audio', trade: 'Trade-off',
+    presets: [
+      ['Send it in a chat', 'Reliable playback at the source resolution and frame rate.', 'Larger than HEVC, but plays more consistently in Telegram.'],
+      ['Play it anywhere, soon', 'The quickest encode, using the Mac’s hardware encoder.', 'Larger files.'],
+      ['Save space on newer devices', 'Telegram-style settings with smaller HEVC video.', 'Playback support is less universal than H.264.'],
+      ['Web and archive', 'Practical VP9 quality and speed.', 'MKV, so not every player opens it.'],
+      ['The smallest file', 'Modern compression with practical speed.', 'Slower than HEVC.'],
+      ['Edit it further', 'A file that is easy on the editing app.', 'Large files.']],
+    moreH: 'When a preset is not enough', moreP: 'Open More Settings. The rest of the time it stays out of the way.',
+    more: ['Add files and folders while the queue is running; pause, cancel or retry any job.', 'Turn HDR into SDR with Apple VideoToolbox or FFmpeg.', 'Add several external audio tracks and subtitle files, in the order you want.', 'Save your own presets, export them and import them elsewhere.', 'Choose one output folder for everything, or another one for selected files.', 'Run the same conversions from the command line.'],
+    shotsH: 'The settings', shotsP: 'From the simple panel to the full set. Names of some presets have changed since these were taken.',
+    alts: ['Presets', 'Video settings', 'Audio and subtitles', 'Output and cleanup', 'Advanced settings'],
+    installH: 'Install', installP: 'ForgeFF is not notarized by Apple, so macOS asks for permission on the first launch.',
+    install: ['Install FFmpeg with Homebrew:<pre><code>brew install ffmpeg</code></pre>', '<a href="https://github.com/yinon-mitin/ForgeFF/releases/latest">Download the latest ZIP</a>, unpack it and drag ForgeFF to Applications.', 'Open it once. If macOS blocks it, go to System Settings → Privacy & Security and click Open Anyway.'],
+    foot: 'Your media stays on your Mac. <a href="https://github.com/yinon-mitin/ForgeFF/blob/main/docs/cli.md">Command line</a> · <a href="https://github.com/yinon-mitin/ForgeFF/blob/main/docs/development.md">For developers</a> · <a href="https://github.com/yinon-mitin/ForgeFF/issues">Report a problem</a>' },
+  ru: { other: 'English', lead: 'Перетащи файлы, выбери пресет, нажми Start. Нативный пакетный конвертер для macOS: внутри FFmpeg, а терминал не нужен.',
+    get: 'Скачать для macOS', needs: 'Бесплатно, лицензия MIT. macOS 13 или новее, Apple silicon и Intel. Нужен FFmpeg.',
+    presetsH: 'Для чего нужен файл?', presetsP: 'Шесть основных пресетов закрывают обычные задачи. Выбери любой, чтобы увидеть, что получится.',
+    box: 'Контейнер', video: 'Видео', audio: 'Звук', trade: 'Чем платишь',
+    presets: [
+      ['Отправить в чат', 'Надёжно воспроизводится, разрешение и частота кадров как в исходнике.', 'Файл больше, чем в HEVC, зато в Telegram играет стабильнее.'],
+      ['Быстро и чтобы открылось везде', 'Самое быстрое кодирование, аппаратным кодировщиком Mac.', 'Файлы крупнее.'],
+      ['Сэкономить место, если устройства новые', 'Настройки как для Telegram, но видео в HEVC и меньше.', 'Поддерживается не так широко, как H.264.'],
+      ['Для веба и архива', 'VP9 с разумным балансом качества и скорости.', 'Это MKV, его откроет не каждый плеер.'],
+      ['Самый маленький файл', 'Современное сжатие с приемлемой скоростью.', 'Медленнее, чем HEVC.'],
+      ['Монтировать дальше', 'Файл, с которым легко работать в монтажной программе.', 'Файлы большие.']],
+    moreH: 'Когда пресета мало', moreP: 'Открой More Settings. В остальное время настройки не мешают.',
+    more: ['Добавляй файлы и папки, пока очередь работает; любую задачу можно остановить, отменить или повторить.', 'Преобразуй HDR в SDR через Apple VideoToolbox или FFmpeg.', 'Подключай несколько внешних звуковых дорожек и субтитров в нужном порядке.', 'Сохраняй свои пресеты, экспортируй их и переноси на другой Mac.', 'Задай одну папку для всех результатов или отдельную для выбранных файлов.', 'Запускай те же преобразования из командной строки.'],
+    shotsH: 'Настройки', shotsP: 'От простой панели до полного набора. Некоторые пресеты с тех пор переименованы.',
+    alts: ['Пресеты', 'Настройки видео', 'Звук и субтитры', 'Папка и очистка', 'Расширенные настройки'],
+    installH: 'Установка', installP: 'ForgeFF не нотаризован Apple, поэтому при первом запуске macOS попросит разрешение.',
+    install: ['Установи FFmpeg через Homebrew:<pre><code>brew install ffmpeg</code></pre>', '<a href="https://github.com/yinon-mitin/ForgeFF/releases/latest">Скачай последний ZIP</a>, распакуй и перетащи ForgeFF в «Программы».', 'Открой приложение. Если macOS его заблокирует, зайди в «Системные настройки» → «Конфиденциальность и безопасность» и нажми «Всё равно открыть».'],
+    foot: 'Файлы не покидают твой Mac. <a href="https://github.com/yinon-mitin/ForgeFF/blob/main/docs/cli.md">Командная строка</a> · <a href="https://github.com/yinon-mitin/ForgeFF/blob/main/docs/development.md">Для разработчиков</a> · <a href="https://github.com/yinon-mitin/ForgeFF/issues">Сообщить о проблеме</a>' } };
+const $ = id => document.getElementById(id);
+let L = (navigator.language || 'en').startsWith('ru') ? 'ru' : 'en', chosen = 0;
+$('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p.id}<span></span></button>`).join('');
+$('shots').innerHTML = [[816, 1340], [802, 1544], [800, 1040], [790, 1220], [792, 1110]].map(([w, h], i) => `<img src="screenshots/Settings-${i + 1}.png" width="${w}" height="${h}" loading="lazy" alt="">`).join('');
+function draw() {
+  const t = TEXT[L], p = PRESETS[chosen], [use, what, trade] = t.presets[chosen];
+  document.documentElement.lang = L; $('lang').textContent = t.other; $('shots').setAttribute('aria-label', t.shotsH);
+  for (const e of document.querySelectorAll('[data-t]')) e.innerHTML = t[e.dataset.t];
+  for (const b of $('presets').children) { b.setAttribute('aria-pressed', +b.dataset.i === chosen); b.lastChild.textContent = t.presets[b.dataset.i][0]; }
+  $('detail').innerHTML = `<h3>${use}</h3><p>${what}</p><dl><dt>${t.box}</dt><dd>${p.box}</dd><dt>${t.video}</dt><dd>${p.video}</dd><dt>${t.audio}</dt><dd>${p.audio}</dd><dt>${t.trade}</dt><dd>${trade}</dd></dl>`;
+  $('more').innerHTML = t.more.map(x => `<li>${x}</li>`).join(''); $('install').innerHTML = t.install.map(x => `<li>${x}</li>`).join('');
+  [...$('shots').children].forEach((e, i) => e.alt = t.alts[i]);
+}
+$('presets').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = +b.dataset.i; draw(); } };
+$('lang').onclick = () => { L = L === 'ru' ? 'en' : 'ru'; draw(); };
+draw();
+</script>
+</body>
+</html>
