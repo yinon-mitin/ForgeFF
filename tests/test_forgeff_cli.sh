@@ -113,4 +113,45 @@ if FORGEFF_FFMPEG_BINARY="$fake_ffmpeg" FORGEFF_TEST_FFMPEG_LOG="$ffmpeg_log" "$
     exit 1
 fi
 
+: > "$ffmpeg_log"
+if ! "$cli" convert "$file_a" --preset hevc-10bit --output-dir "$temp_root/out3" --dry-run >"$temp_root/hevc10.txt"; then
+    printf 'hevc-10bit preset failed\n' >&2
+    exit 1
+fi
+if ! python3 -c 'import pathlib,sys; text=pathlib.Path(sys.argv[1]).read_text(); assert "-c:v hevc_videotoolbox -profile:v main10 -pix_fmt p010le -q:v 60 -tag:v hvc1" in text and "-map_metadata 0" in text and "-c:a aac -b:a 192k" in text and "yuv420p" not in text and "libx265" not in text and "_hevc-10bit.mp4" in text' "$temp_root/hevc10.txt"; then
+    printf 'hevc-10bit did not build hardware 10-bit arguments\n' >&2
+    exit 1
+fi
+
+if ! "$cli" convert "$file_a" --preset hevc-8bit --quality 55 --output-dir "$temp_root/out3" --dry-run >"$temp_root/hevc8.txt" \
+    || ! python3 -c 'import pathlib,sys; text=pathlib.Path(sys.argv[1]).read_text(); assert "-c:v hevc_videotoolbox -profile:v main -pix_fmt nv12 -q:v 55 -tag:v hvc1" in text and "-map_metadata 0" in text and "p010le" not in text and "libx265" not in text and "_hevc-8bit.mp4" in text' "$temp_root/hevc8.txt"; then
+    printf 'hevc-8bit did not build hardware 8-bit arguments\n' >&2
+    exit 1
+fi
+
+if ! "$cli" convert "$file_a" --preset hevc-10bit --quality 72 --dry-run >"$temp_root/hevc10-q.txt" \
+    || ! python3 -c 'import pathlib,sys; assert "-q:v 72" in pathlib.Path(sys.argv[1]).read_text()' "$temp_root/hevc10-q.txt"; then
+    printf 'quality override was not applied\n' >&2
+    exit 1
+fi
+
+if ! "$cli" convert "$file_a" --preset hevc-10bit --metadata remove --dry-run >"$temp_root/hevc10-m.txt" \
+    || ! python3 -c 'import pathlib,sys; text=pathlib.Path(sys.argv[1]).read_text(); assert "-map_metadata -1" in text and "-map_metadata 0" not in text' "$temp_root/hevc10-m.txt"; then
+    printf 'hevc-10bit ignored --metadata remove\n' >&2
+    exit 1
+fi
+
+for bad in '--quality 0' '--quality 101' '--quality high' '--crf 20' '--video-codec h264'; do
+    # shellcheck disable=SC2086
+    if "$cli" convert "$file_a" --preset hevc-10bit $bad --dry-run >/dev/null 2>&1; then
+        printf 'hevc-10bit accepted %s\n' "$bad" >&2
+        exit 1
+    fi
+done
+
+if "$cli" convert "$file_a" --preset telegram --quality 60 --dry-run >/dev/null 2>&1; then
+    printf 'quality was accepted for a CRF preset\n' >&2
+    exit 1
+fi
+
 printf 'CLI tests passed\n'

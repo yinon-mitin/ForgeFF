@@ -26,12 +26,13 @@ The headless path invokes the configured FFmpeg executable directly. It is inten
 
 | Option | Values | Default | Description |
 |---|---|---|---|
-| `--preset NAME` | `telegram`, `efficient-hevc` | `telegram` | Select a built-in CLI preset. |
+| `--preset NAME` | `telegram`, `efficient-hevc`, `hevc-8bit`, `hevc-10bit` | `telegram` | Select a built-in CLI preset. `hevc-8bit` and `hevc-10bit` encode on the Apple media engine; `hevc-10bit` keeps 10-bit (4:2:0) for camera footage. |
 | `--output FILE` | filesystem path | generated name | Write to an exact output path. Overrides `--output-dir`. |
 | `--output-dir DIRECTORY` | filesystem path | directory of input | Create and use the output directory. |
 | `--container FORMAT` | `mp4`, `mov`, `mkv` | preset-dependent | Select the output container. |
 | `--video-preset PRESET` | `veryfast`, `faster`, `fast`, `medium`, `slow`, `slower`, `veryslow`, `placebo` | `medium` | Override the FFmpeg video encoder preset. |
 | `--crf VALUE` | non-negative integer | preset-dependent | Override the video CRF value. |
+| `--quality VALUE` | `1`–`100` | `60` | Quality for `hevc-8bit` and `hevc-10bit`; higher is larger. Not valid with other presets. |
 | `--audio-bitrate RATE` | e.g. `128k`, `1M` | preset-dependent | Override the audio bitrate. |
 | `--audio-channels COUNT` | positive integer | source/default | Request a specific number of output audio channels. |
 | `--video-bitrate RATE` | e.g. `2500k`, `1M` | preset-dependent | Override video bitrate. |

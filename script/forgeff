@@ -13,12 +13,13 @@ Commands:
   convert INPUT            Convert one file through the terminal.
 
 Convert options:
-  --preset NAME             telegram (default) or efficient-hevc
+  --preset NAME             telegram (default), efficient-hevc, hevc-8bit or hevc-10bit
   --output FILE             Write to an exact output path
   --output-dir DIRECTORY    Write output to DIRECTORY
   --container FORMAT        mp4, mov, or mkv
   --video-preset PRESET     FFmpeg video preset, e.g. veryfast, medium, slow
   --crf VALUE               Override video quality value
+  --quality 1-100           Hardware encoder quality for hevc-8bit/hevc-10bit (default 60)
   --audio-bitrate RATE      Override audio bitrate, e.g. 128k
   --audio-channels COUNT    Override output audio channel count
   --video-bitrate RATE       Override video bitrate, e.g. 2500k
@@ -81,6 +82,7 @@ output_path=''
 container=''
 video_preset='medium'
 crf_override=''
+quality=''
 audio_bitrate_override=''
 audio_channels=''
 video_bitrate=''
@@ -107,6 +109,7 @@ while [[ $# -gt 0 ]]; do
         --output-dir) [[ $# -ge 2 ]] || fail '--output-dir requires a value.'; output_dir="$2"; shift 2 ;;
         --video-preset) [[ $# -ge 2 ]] || fail '--video-preset requires a value.'; video_preset="$2"; shift 2 ;;
         --crf) [[ $# -ge 2 ]] || fail '--crf requires a value.'; crf_override="$2"; shift 2 ;;
+        --quality) [[ $# -ge 2 ]] || fail '--quality requires a value.'; quality="$2"; shift 2 ;;
         --audio-bitrate) [[ $# -ge 2 ]] || fail '--audio-bitrate requires a value.'; audio_bitrate_override="$2"; shift 2 ;;
         --audio-channels) [[ $# -ge 2 ]] || fail '--audio-channels requires a value.'; audio_channels="$2"; shift 2 ;;
         --video-bitrate) [[ $# -ge 2 ]] || fail '--video-bitrate requires a value.'; video_bitrate="$2"; shift 2 ;;
@@ -145,6 +148,16 @@ case "$preset" in
         audio_bitrate='192k'
         video_args=(-c:v libx265 -preset medium -crf 25 -pix_fmt yuv420p -tag:v hvc1)
         ;;
+    hevc-8bit|hevc-10bit)
+        # Apple media engine; hevc-10bit keeps 10-bit camera footage 10-bit (4:2:0).
+        [[ -z "$video_codec" || "$video_codec" == hevc ]] || fail "$preset always encodes HEVC."
+        [[ -z "$crf_override" ]] || fail "$preset uses --quality, not --crf."
+        : "${container:=mp4}"
+        : "${video_codec:=hevc}"
+        : "${audio_codec:=aac}"
+        : "${quality:=60}"
+        audio_bitrate='192k'
+        ;;
     *) fail "unsupported preset: $preset" ;;
 esac
 
@@ -161,6 +174,16 @@ case "$audio_codec" in copy) audio_args=(-c:a copy);; aac) audio_args=(-c:a aac 
 if [[ -n "$video_bitrate" ]]; then [[ "$video_bitrate" =~ ^[0-9]+[kKmM]$ ]] || fail 'video bitrate must look like 2500k or 1M.'; video_args+=(-b:v "$video_bitrate"); fi
 if [[ -n "$sample_rate" ]]; then [[ "$sample_rate" =~ ^[1-9][0-9]*$ ]] || fail 'sample rate must be a positive integer.'; audio_args+=(-ar "$sample_rate"); fi
 case "$metadata_mode" in keep) ;; remove) metadata_args=(-map_metadata -1 -map_chapters -1);; *) fail 'metadata must be keep or remove.';; esac
+if [[ "$preset" == hevc-8bit || "$preset" == hevc-10bit ]]; then
+    [[ "$quality" =~ ^([1-9]|[1-9][0-9]|100)$ ]] || fail 'quality must be from 1 to 100.'
+    depth_args=(-profile:v main -pix_fmt nv12)
+    [[ "$preset" == hevc-8bit ]] || depth_args=(-profile:v main10 -pix_fmt p010le)
+    video_args=(-c:v hevc_videotoolbox "${depth_args[@]}" -q:v "$quality" -tag:v hvc1)
+    # FFmpeg drops the shooting date from mapped inputs unless asked to keep it.
+    [[ "$metadata_mode" == remove ]] || metadata_args=(-map_metadata 0)
+elif [[ -n "$quality" ]]; then
+    fail '--quality applies to the hevc-8bit and hevc-10bit presets only.'
+fi
 if [[ -n "$audio_bitrate_override" ]]; then
     [[ "$audio_bitrate_override" =~ ^[0-9]+[kKmM]$ ]] || fail 'audio bitrate must look like 128k or 1M.'
     audio_args=(-c:a "${audio_args[1]}" -b:a "$audio_bitrate_override")
