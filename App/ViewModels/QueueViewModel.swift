@@ -332,7 +332,7 @@ final class QueueViewModel: ObservableObject {
             guard !usesCustomCommand, !options.isAudioOnly else { return nil }
             switch options.videoCodec {
             case .h264, .hevc:
-                return options.qualityProfile == .better ? nil : options.useHardwareAcceleration
+                return options.useHardwareAcceleration
             case .proRes, .vp9, .av1:
                 return nil
             }

@@ -300,6 +300,7 @@ struct ConversionPreset: Codable, Hashable, Identifiable {
 
     static let telegramPresetName = "MP4 — Telegram"
     static let efficientHEVCPresetName = "MP4 — Efficient HEVC"
+    static let hardwareHEVCPresetName = "MP4 — HEVC (Hardware)"
 
     static func builtIn(named name: String) -> ConversionPreset? {
         let canonicalName: String
@@ -373,6 +374,21 @@ struct ConversionPreset: Codable, Hashable, Identifiable {
             quality: .better,
             encoderOption: .medium,
             enableHardwareAcceleration: false,
+            webOptimization: true,
+            videoPixelFormat: .yuv420p,
+            audioBitrateKbps: 192,
+            audioChannels: 2
+        ),
+        ConversionPreset(
+            name: hardwareHEVCPresetName,
+            summary: "Hardware HEVC: Efficient HEVC settings on the Apple media engine.",
+            tradeoff: "Several times faster; files can be slightly larger at the same quality.",
+            container: .mp4,
+            videoCodec: .hevc,
+            audioCodec: .aac,
+            quality: .better,
+            encoderOption: .medium,
+            enableHardwareAcceleration: true,
             webOptimization: true,
             videoPixelFormat: .yuv420p,
             audioBitrateKbps: 192,

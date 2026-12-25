@@ -688,6 +688,36 @@ struct PresetOptionsPanelView: View {
                 .help("Smaller saves space, Balanced is the default, and Better keeps more detail.")
 
                 VStack(alignment: .leading, spacing: 6) {
+                    Text("Encoder")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    FocusableContainer(
+                        router: sidebarFocusRouter,
+                        target: .encoderBackend,
+                        isEnabled: isEncoderBackendAvailable,
+                        onKeyDown: pillKeyHandler(
+                            options: EncoderBackend.allCases,
+                            selection: encoderBackendBinding,
+                            isEnabled: { isEncoderBackendAvailable }
+                        )
+                    ) {
+                        WrappingPills(
+                            options: EncoderBackend.allCases,
+                            selection: encoderBackendBinding,
+                            title: { $0.displayName },
+                            isDisabled: { _ in !isEncoderBackendAvailable }
+                        )
+                    }
+
+                    if !settingsStore.settings.autoUseVideoToolbox {
+                        Text("Hardware needs Use Apple VideoToolbox below.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .help("Hardware is several times faster for H.264 and HEVC. Software can make smaller files.")
+
+                VStack(alignment: .leading, spacing: 6) {
                     headerAnchor(for: .encoderOptions)
                     HStack(spacing: 6) {
                         Text("Encoder options")
@@ -714,7 +744,7 @@ struct PresetOptionsPanelView: View {
                     }
 
                     if viewModel.draftOptions.encoderOption == nil {
-                        Text("Auto currently uses \(viewModel.draftOptions.effectiveEncoderOption.displayName).")
+                        Text(encoderBackendBinding.wrappedValue == .hardware ? "Speed presets apply to Software only." : "Auto currently uses \(viewModel.draftOptions.effectiveEncoderOption.displayName).")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -1672,6 +1702,12 @@ struct PresetOptionsPanelView: View {
                 icon: "sparkles"
             ),
             SidebarPrimaryPresetCard(
+                title: "Hardware HEVC",
+                subtitle: "Efficient HEVC quality, several times faster.",
+                presetName: ConversionPreset.hardwareHEVCPresetName,
+                icon: "cpu"
+            ),
+            SidebarPrimaryPresetCard(
                 title: "VP9",
                 subtitle: "Efficient web and archive compression in MKV.",
                 presetName: "MKV — VP9 (Balanced)",
@@ -2167,6 +2203,22 @@ struct PresetOptionsPanelView: View {
         VideoCodec.allowedCodecs(for: viewModel.draftOptions.container)
     }
 
+    private var isEncoderBackendAvailable: Bool {
+        settingsStore.settings.autoUseVideoToolbox &&
+        [.h264, .hevc].contains(viewModel.draftOptions.videoCodec)
+    }
+
+    private var encoderBackendBinding: Binding<EncoderBackend> {
+        Binding(
+            get: {
+                isEncoderBackendAvailable && viewModel.draftOptions.useHardwareAcceleration ? .hardware : .software
+            },
+            set: { newValue in
+                viewModel.updateOptions { $0.useHardwareAcceleration = newValue == .hardware }
+            }
+        )
+    }
+
     private var encoderChoiceBinding: Binding<EncoderChoice> {
         Binding(
             get: { EncoderChoice(option: viewModel.draftOptions.encoderOption) },
@@ -2546,6 +2598,7 @@ struct PresetOptionsPanelView: View {
                 .videoCodec,
                 .videoCodecHelp,
                 .quality,
+                .encoderBackend,
                 .encoderOptions,
                 .videoToolboxDefault,
                 .resolution,
@@ -2698,6 +2751,8 @@ struct PresetOptionsPanelView: View {
             return isMoreSettingsExpanded && subtitleMode == .addExternal
         case .subtitleClear:
             return isMoreSettingsExpanded && subtitleMode == .addExternal && !viewModel.draftOptions.subtitleAttachments.isEmpty
+        case .encoderBackend:
+            return isMoreSettingsExpanded && isEncoderBackendAvailable
         case .encoderOptions:
             return isMoreSettingsExpanded && viewModel.draftOptions.videoCodec != .proRes
         case .videoCodecHelp:
@@ -2752,6 +2807,7 @@ struct PresetOptionsPanelView: View {
              .videoCodec,
              .videoCodecHelp,
              .quality,
+             .encoderBackend,
              .encoderOptions,
              .resolution,
              .resolutionCustomWidth,
@@ -3754,6 +3810,18 @@ private enum AudioBitrateChoice: CaseIterable, Hashable {
             return
         }
         self = .kbps(kbps)
+    }
+}
+
+private enum EncoderBackend: CaseIterable, Hashable {
+    case hardware
+    case software
+
+    var displayName: String {
+        switch self {
+        case .hardware: return "Hardware"
+        case .software: return "Software"
+        }
     }
 }
 

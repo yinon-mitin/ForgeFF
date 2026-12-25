@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- `Hardware HEVC` preset: Efficient HEVC settings on the Apple media engine, several times faster.
+- Encoder choice (Hardware or Software) for H.264 and HEVC in More Settings.
+- `hevc-8bit` and `hevc-10bit` presets with `--quality` in the command line tool.
+
+### Changed
+
+- Hardware encoding on Apple silicon aims at a constant quality instead of a fixed bitrate, which was too low for 4K. A video bitrate set by hand still wins.
+- Hardware encoding is now also used with `Better` quality when it is chosen; before, it silently fell back to software. Presets saved with that combination become faster.
+
 ## [2.6.15] - 2026-08-29
 
 ### Fixed

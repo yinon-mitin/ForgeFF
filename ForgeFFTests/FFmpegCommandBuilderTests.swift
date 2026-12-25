@@ -701,6 +701,71 @@ final class FFmpegCommandBuilderTests: XCTestCase {
         XCTAssertTrue(joined.contains("-cpu-used 4"))
     }
 
+    private func hardwareArguments(
+        _ codec: VideoCodec,
+        _ quality: QualityProfile,
+        bitrate: Int? = nil,
+        appleSilicon: Bool = true,
+        videoToolbox: Bool = true
+    ) -> String {
+        var options = ConversionOptions.default
+        options.videoCodec = codec
+        options.qualityProfile = quality
+        options.useHardwareAcceleration = true
+        options.videoBitrateKbps = bitrate
+        var capabilities = FFmpegEncoderCapabilities.none
+        capabilities.supportsVideoToolboxQuality = appleSilicon
+        var settings = AppSettings.default
+        settings.autoUseVideoToolbox = videoToolbox
+        let job = VideoJob(sourceURL: URL(fileURLWithPath: "/tmp/hardware.mov"), options: options)
+        return FFmpegCommandBuilder.buildArguments(for: job, settings: settings, capabilities: capabilities)
+            .joined(separator: " ")
+    }
+
+    func testHardwareEncodingUsesConstantQualityOnAppleSilicon() {
+        XCTAssertTrue(hardwareArguments(.hevc, .smaller).contains("-c:v hevc_videotoolbox -q:v 55"))
+        XCTAssertTrue(hardwareArguments(.hevc, .balanced).contains("-c:v hevc_videotoolbox -q:v 60"))
+        XCTAssertTrue(hardwareArguments(.hevc, .better).contains("-c:v hevc_videotoolbox -q:v 65"))
+        XCTAssertTrue(hardwareArguments(.h264, .better).contains("-c:v h264_videotoolbox -q:v 75"))
+        XCTAssertFalse(hardwareArguments(.hevc, .balanced).contains("-b:v"))
+    }
+
+    func testCustomBitrateWinsOverHardwareQuality() {
+        let arguments = hardwareArguments(.hevc, .balanced, bitrate: 9_000)
+        XCTAssertTrue(arguments.contains("-b:v 9000k"))
+        XCTAssertFalse(arguments.contains("-q:v"))
+    }
+
+    func testIntelFFmpegKeepsBitrateRateControl() {
+        let arguments = hardwareArguments(.hevc, .balanced, appleSilicon: false)
+        XCTAssertTrue(arguments.contains("-c:v hevc_videotoolbox -b:v 4000k"))
+        XCTAssertFalse(arguments.contains("-q:v"))
+    }
+
+    func testVideoToolboxSettingTurnsHardwareEncodingOff() {
+        XCTAssertTrue(hardwareArguments(.hevc, .better, videoToolbox: false).contains("-c:v libx265"))
+    }
+
+    func testHardwareHEVCPresetDiffersFromEfficientHEVCOnlyInTheEncoder() throws {
+        let efficient = try XCTUnwrap(ConversionPreset.builtIn(named: ConversionPreset.efficientHEVCPresetName))
+        let hardware = try XCTUnwrap(ConversionPreset.builtIn(named: ConversionPreset.hardwareHEVCPresetName))
+        XCTAssertTrue(hardware.enableHardwareAcceleration)
+        XCTAssertFalse(efficient.enableHardwareAcceleration)
+
+        var expected = ConversionOptions.default
+        expected.apply(preset: efficient)
+        expected.presetName = hardware.name
+        expected.useHardwareAcceleration = true
+        var options = ConversionOptions.default
+        options.apply(preset: hardware)
+        XCTAssertEqual(options, expected)
+    }
+
+    func testArchitectureCheckReadsTheExecutable() {
+        XCTAssertFalse(FFmpegEncoderDiscovery.isBuiltForAppleSilicon(URL(fileURLWithPath: "/etc/hosts")))
+        XCTAssertTrue(FFmpegEncoderDiscovery.isBuiltForAppleSilicon(URL(fileURLWithPath: "/bin/ls")))
+    }
+
     func testEncoderOptionVeryFastMapsToX264Preset() {
         var options = ConversionOptions.default
         options.videoCodec = .h264
