@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/forgeff-banner.svg" width="100%" alt="ForgeFF — media conversion, forged for macOS">
+  <a href="https://yinon-mitin.github.io/ForgeFF/"><img src="docs/forgeff-banner.svg" width="100%" alt="ForgeFF — media conversion, forged for macOS"></a>
 </p>
 
 <p align="center">
@@ -10,6 +10,8 @@
 </p>
 
 <p align="center"><strong>Simple and powerful batch media conversion for macOS.</strong><br>FFmpeg power without living in the terminal.</p>
+
+<p align="center"><a href="https://yinon-mitin.github.io/ForgeFF/"><strong>Website</strong></a> · <a href="https://github.com/yinon-mitin/ForgeFF/releases/latest"><strong>Download</strong></a></p>
 
 ## Introduction
 
